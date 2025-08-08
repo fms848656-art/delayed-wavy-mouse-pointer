@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Wave Mouse Trail</title>
+  <style>
+    html,body {
+      height: 100%;
+      margin: 0;
+      font-family: system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+      background: linear-gradient(135deg,#89f7fe,#66a6ff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      overflow: hidden;
+    }
+    .trail-dot {
+      position: fixed;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.8);
+      pointer-events: none;
+      transform: translate(-50%, -50%);
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body>
+<h2>Move your mouse — enjoy the wave trail</h2>
+
+<script>
+(function(){
+  const trailCount = 8; // number of dots in the wave
+  const delayStep = 50; // ms delay between each dot
+  const history = [];
+  const dots = [];
+
+  // Create trail dots
+  for (let i = 0; i < trailCount; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'trail-dot';
+    dot.style.background = `hsla(${i * 40}, 100%, 70%, 0.9)`; // colorful wave
+    document.body.appendChild(dot);
+    dots.push(dot);
+  }
+
+  // Track mouse positions
+  window.addEventListener('mousemove', e => {
+    history.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+    // Keep only recent positions
+    const cutoff = performance.now() - (trailCount * delayStep + 500);
+    while(history.length && history[0].t < cutoff) {
+      history.shift();
+    }
+  });
+
+  function animate(){
+    const now = performance.now();
+
+    dots.forEach((dot, index) => {
+      if (index === 0) {
+        // First dot follows mouse instantly
+        if (history.length) {
+          const latest = history[history.length - 1];
+          dot.style.left = latest.x + 'px';
+          dot.style.top = latest.y + 'px';
+        }
+      } else {
+        const targetT = now - index * delayStep; // stagger delay for each dot
+        if (history.length > 1) {
+          let i = 0;
+          while (i < history.length - 1 && history[i+1].t < targetT) i++;
+          if (i < history.length - 1) {
+            const a = history[i], b = history[i+1];
+            const ratio = (targetT - a.t) / (b.t - a.t);
+            const targetX = a.x + (b.x - a.x) * ratio;
+            const targetY = a.y + (b.y - a.y) * ratio;
+            dot.style.left = targetX + 'px';
+            dot.style.top = targetY + 'px';
+          }
+        }
+      }
+    });
+
+    requestAnimationFrame(animate);
+  }
+  animate();
+})();
+</script>
+</body>
+</html>
